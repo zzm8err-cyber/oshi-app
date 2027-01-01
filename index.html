@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>推しシフト</title>
+<meta name="claude:search" content="推しの勤務予定を手入力して月間カレンダーで管理するスマホ向けアプリ。推しごとの色分け、予定の変更・取消、月の勤務回数を表示し、データは端末内に保存する。">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff3f8;--card:#fff;--ink:#4a2f45;--sub:#9a7a92;--line:#f6d3e3;--acc:#ff5fa2;--on:#fff;--bad:#d6336c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1d33;--card:#3a2847;--ink:#ffeaf5;--sub:#d3b2cc;--line:#5e4470;--acc:#ff9ccb;--on:#3a1530;--bad:#ff8aa5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2a1d33;--card:#3a2847;--ink:#ffeaf5;--sub:#d3b2cc;--line:#5e4470;--acc:#ff9ccb;--on:#3a1530;--bad:#ff8aa5;color-scheme:dark}
+*{box-sizing:inherit;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Hiragino Sans",sans-serif}
+main{max-width:520px;margin:auto;padding:12px 10px 90px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+.bad{color:var(--bad)}
+header{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+h1{font-size:1.4rem;margin-right:auto}
+h2{font-size:1rem;margin:18px 2px 8px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border:1px solid var(--line)}
+.grid>b{background:var(--card);text-align:center;font-size:.75rem;color:var(--sub)}
+.day{background:var(--card);border:0;border-radius:0;min-height:68px;padding:2px;display:flex;flex-direction:column;gap:2px;align-items:stretch;justify-content:flex-start;overflow:hidden}
+.day>span{font-size:.75rem}
+.other{opacity:.35}
+.today>span{background:var(--ink);color:var(--card);border-radius:9px;width:20px;align-self:center}
+.sel{box-shadow:inset 0 0 0 2px var(--acc)}
+.chip{display:block;font-size:10px;line-height:1.35;border-radius:3px;background:var(--c);color:#fff;white-space:nowrap;overflow:hidden;text-shadow:0 0 2px #000a}
+.off{text-decoration:line-through;opacity:.45}
+.wait{background:none;color:var(--ink);text-shadow:none;border:1px dashed var(--c)}
+.more{font-size:10px;color:var(--sub)}
+.row{display:flex;width:100%;text-align:left;gap:10px;align-items:center;margin-bottom:6px}
+.row i{width:8px;align-self:stretch;border-radius:4px;background:var(--c);min-height:30px}
+.row div{flex:1;min-width:0;overflow-wrap:anywhere}
+small{color:var(--sub);display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1}
+nav [aria-current]{border-color:var(--acc);color:var(--acc);font-weight:700}
+dialog{margin:auto auto 0;width:100%;max-width:520px;max-height:92%;background:var(--card);color:var(--ink);border:0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:#0008}
+label{display:block;font-size:.85rem;color:var(--sub);margin-bottom:10px}
+input,select,textarea{display:block;width:100%;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+input[type=color]{padding:2px}
+.two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+.acts{display:flex;gap:8px;margin-top:8px}.acts button{flex:1;padding:6px}
+#err,#msg{color:var(--bad);font-weight:700}[hidden]{display:none!important}.card.ng,.card input.ng,.card select.ng{border:2px solid var(--bad)}.card input.ng,.card select.ng{background:color-mix(in srgb,var(--bad) 18%,var(--bg))}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.card .in{display:flex;align-items:center;gap:8px;color:var(--ink)}.card .in input{width:22px;min-height:22px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pick label{flex:1;min-width:96px;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:2px solid var(--line);border-radius:10px;color:var(--ink);font-size:1rem}.pick label:has(:checked){border-color:var(--acc);font-weight:700}.pick input{width:auto;min-height:0;display:inline}
+:root[data-c="pink"] body{background:var(--bg) radial-gradient(circle at 20px 20px,color-mix(in srgb,var(--acc) 12%,transparent) 3px,transparent 4px) 0 0/40px 40px}
+button{border-radius:999px;box-shadow:0 2px 0 var(--line)}
+.pri{box-shadow:0 3px 0 color-mix(in srgb,var(--acc) 60%,#000)}
+h1,h2{color:var(--acc)}
+.grid{border-radius:18px;overflow:hidden;box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 22%,transparent)}
+.day{border-radius:0;box-shadow:none}
+.chip{border-radius:999px;padding:0 4px}
+.row{border-radius:16px;box-shadow:0 2px 6px color-mix(in srgb,var(--acc) 15%,transparent)}
+div.row{background:var(--card);padding:6px 10px;border:1px solid var(--line)}
+dialog{border-radius:24px 24px 0 0}
+nav{border-radius:22px 22px 0 0;box-shadow:0 -3px 12px color-mix(in srgb,var(--acc) 20%,transparent)}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.flt button{min-height:34px;padding:2px 12px;font-size:.85rem;border:2px solid var(--c);background:var(--c);color:#fff;text-shadow:0 0 2px #000a}
+.flt button.hid{background:var(--card);color:var(--sub);text-shadow:none;text-decoration:line-through;opacity:.7}
+.sum{display:flex;gap:8px;margin-bottom:8px}
+.sum>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:center}
+.sum b{font-size:1.1rem;color:var(--acc)}
+.in{display:flex;align-items:center;gap:8px;color:var(--ink)}.in input{width:22px;min-height:22px}
+#bkmsg{color:var(--acc);font-weight:700;margin-top:8px}
+:root[data-c="white"]{--bg:light-dark(#f7f7f8,#141416);--card:light-dark(#fff,#1f1f23);--ink:light-dark(#26262b,#eee);--sub:light-dark(#6c6c75,#aaaab3);--line:light-dark(#e2e2e7,#37373e);--acc:light-dark(#44444f,#cfcfda);--on:light-dark(#fff,#141416)}
+:root[data-c="blue"]{--bg:light-dark(#f4f5fb,#13152b);--card:light-dark(#fff,#1d2040);--ink:light-dark(#1d2150,#eceeff);--sub:light-dark(#666b8f,#a4a9cc);--line:light-dark(#dde0ee,#333760);--acc:light-dark(#4a3fd1,#a9a0ff);--on:light-dark(#fff,#13152b)}
+:root[data-c="mint"]{--bg:light-dark(#f1f8f6,#10201d);--card:light-dark(#fff,#19302b);--ink:light-dark(#1f3d37,#e3f5f0);--sub:light-dark(#5d7d75,#9dc0b7);--line:light-dark(#d3e8e2,#2d4b44);--acc:light-dark(#1f7a68,#7fd6c1);--on:light-dark(#fff,#10201d)}
+:root[data-c="lavender"]{--bg:light-dark(#f7f5fb,#1b1726);--card:light-dark(#fff,#282238);--ink:light-dark(#362d4d,#f0ebff);--sub:light-dark(#766d8f,#b7aed0);--line:light-dark(#e5dff1,#443b5c);--acc:light-dark(#7559b5,#c3adf5);--on:light-dark(#fff,#1b1726)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="推しシフト">
+<meta name="theme-color" content="#4a3fd1">
+</head>
+<body>
+<main id="app">読み込み中…</main>
+<main id="imp" hidden>
+<header><h1>取り込み</h1></header>
+<small>誰の告知？</small><div class="pick" id="ipick"></div>
+<label>投稿本文<textarea id="txt" rows="8" placeholder="告知の文章を貼り付け（画像はXの文字抽出でコピー）"></textarea></label>
+<label>対象の月（文章に「○月」がないときだけ）<input type="month" id="base"></label>
+<div class="acts"><button class="pri" id="run">読み取る</button></div>
+<small>読み取りはこの端末内だけで行います。</small>
+<p id="msg" role="status"></p><div id="res"></div>
+</main>
+<nav><button data-tab="cal">📅 カレンダー</button><button data-tab="imp">📋 取り込み</button><button data-tab="oshi">💖 推し</button></nav>
+<dialog id="dlg"></dialog>
+<script>
+// 保存層：クラウドへ移行する場合はこのオブジェクトだけを差し替える
+const Store={
+ open(){return new Promise((ok,ng)=>{const r=indexedDB.open('oshi-shift',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('oshi',{keyPath:'id'});r.result.createObjectStore('shift',{keyPath:'id'})};
+  r.onsuccess=()=>{this.db=r.result;ok()};r.onerror=()=>ng(r.error)})},
+ all(s){return new Promise((ok,ng)=>{const r=this.db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)})},
+ // ops: [ストア名, 'put'|'delete', 値] をまとめて保存（途中失敗なら全部取り消し）
+ write(ops){return new Promise((ok,ng)=>{const t=this.db.transaction(['oshi','shift'],'readwrite');
+  ops.forEach(([s,m,v])=>t.objectStore(s)[m](v));t.oncomplete=ok;t.onabort=()=>ng(t.error)})}
+};
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let oshi=[],shifts=[],tab='cal',sel=ymd(new Date()),month=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let hide=new Set(),bkmsg='',pend=null,dl=null;
+try{hide=new Set(JSON.parse(localStorage.getItem('oshi-hide')||'[]'))}catch(x){}
+const inClaude=!!window.claude?.use;
+const themes={white:'シンプル',blue:'ブルー',mint:'ミント',lavender:'ラベンダー',pink:'ピンク'};
+let theme='white';
+try{const t=localStorage.getItem('oshi-color');if(themes[t])theme=t}catch(x){}
+document.documentElement.dataset.c=theme;
+document.addEventListener('change',e=>{if(e.target.name!=='theme')return;theme=e.target.value;document.documentElement.dataset.c=theme;try{localStorage.setItem('oshi-color',theme)}catch(x){}});
+if(inClaude)window.claude.use('downloads').then(d=>dl=d).catch(()=>{});
+const who=id=>oshi.find(o=>o.id===id);
+const av=o=>o?.photo?`<img src="${esc(o.photo)}" alt="" style="width:44px;height:44px;border-radius:50%;flex:none">`:'';
+// 写真は中央を正方形に切り抜いて小さく保存する
+const shrink=file=>new Promise((ok,ng)=>{const r=new FileReader();r.onerror=ng;r.onload=()=>{const i=new Image();i.onerror=ng;i.onload=()=>{const c=document.createElement('canvas'),n=Math.min(i.width,i.height);c.width=c.height=240;c.getContext('2d').drawImage(i,(i.width-n)/2,(i.height-n)/2,n,n,0,0,240,240);ok(c.toDataURL('image/jpeg',.85))};i.src=r.result};r.readAsDataURL(file)});
+const time=s=>[(s.slot||[]).join('・'),s.start||s.end?`${s.start||'未定'}〜${s.end||'未定'}`:''].filter(Boolean).join(' ')||'時間未定';
+const cls=s=>s.status==='取消'?'off':s.status==='確認待ち'?'wait':'';
+const counted=s=>s.status==='予定'||s.status==='変更';
+const onDay=d=>shifts.filter(s=>s.date===d&&!hide.has(s.oshiId)).sort((a,b)=>(a.start||'99').localeCompare(b.start||'99'));
+
+async function load(){oshi=await Store.all('oshi');shifts=await Store.all('shift');render()}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===tab));
+ app.hidden=tab==='imp';$('#imp').hidden=tab!=='imp';
+ if(tab==='imp'){
+  const cur=$('[name=iwho]:checked')?.value||'';
+  $('#ipick').innerHTML=[{id:'',name:'あとで選ぶ'},...oshi].map(o=>`<label><input type="radio" name="iwho" value="${o.id}" ${o.id===cur?'checked':''}>${esc(o.name)}</label>`).join('');
+  return;
+ }
+ if(tab==='oshi'){
+  app.innerHTML=`<header><h1>推し</h1><button class="pri" data-oshi="">推しを登録</button></header>`+
+  (oshi.map(o=>`<button class="row" data-oshi="${o.id}" style="--c:${o.color}"><i></i>${av(o)}<div>${esc(o.name)}<small>${esc(o.shop)}</small></div>編集</button>`).join('')||'<small>まず推しを登録してください。</small>')+
+   `<h2>🎨 画面の色</h2><div class="pick">${Object.entries(themes).map(([k,v])=>`<label><input type="radio" name="theme" value="${k}" ${k===theme?'checked':''}>${v}</label>`).join('')}</div><h2>ℹ️ はじめての方へ</h2><small>データはこの端末の中だけに保存され、外部には送りません。ブラウザのデータを消すと失われるので、ときどきバックアップしてください。ホーム画面に追加してから使い始めるのがおすすめです。</small><h2>💾 バックアップ</h2><small>推し・予定・行った記録をファイルに保存／読み込みできます。機種変更やデータ消失への備えに、ときどき保存してください。</small><div class="acts"><button class="pri" data-export>書き出す</button><button data-import>読み込む</button></div><input type="file" id="rf" accept=".json,application/json" hidden><p id="bkmsg" role="status">${esc(bkmsg)}</p>`+(pend?'<div class="acts"><button data-cancel>やめる</button><button class="pri" data-apply>この内容で読み込む</button></div>':'');
+  return;
+ }
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=Math.ceil((first+new Date(y,m+1,0).getDate())/7)*7;
+ let cells='';
+ for(let i=0;i<n;i++){
+  const d=new Date(y,m,1-first+i),k=ymd(d),list=onDay(k);
+  cells+=`<button class="day ${d.getMonth()!==m?'other':''} ${k===ymd(new Date())?'today':''} ${k===sel?'sel':''}" data-day="${k}" aria-label="${k} ${list.length}件"><span>${d.getDate()}</span>`+
+   list.slice(0,3).map(s=>`<em class="chip ${cls(s)}" style="--c:${who(s.oshiId)?.color};font-style:normal">${s.attended?'💗':''}${esc([...who(s.oshiId)?.name||'?'].slice(0,2).join(''))} ${s.start||(s.slot||[]).map(v=>v[0]).join('')}</em>`).join('')+
+   (list.length>3?`<span class="more">他${list.length-3}件</span>`:'')+'</button>';
+ }
+ const pre=ymd(month).slice(0,7);
+ const counts=oshi.map(o=>{const Lm=shifts.filter(s=>s.oshiId===o.id&&s.date.startsWith(pre));const A=Lm.filter(s=>s.attended);return[o,Lm.filter(counted).length,A.length]});
+ const [,sm,sd]=sel.split('-').map(Number);
+ app.innerHTML=`<header><h1>🎀 ${y}年${m+1}月</h1><button data-move="-1" aria-label="前の月">‹</button><button data-move="0">今日</button><button data-move="1" aria-label="次の月">›</button></header>
+ <div class="flt">${oshi.map(o=>`<button data-flt="${o.id}" class="${hide.has(o.id)?'hid':''}" style="--c:${o.color}" aria-pressed="${!hide.has(o.id)}">${esc(o.name)}</button>`).join('')}</div>
+  <div class="grid">${[...'日月火水木金土'].map(w=>`<b>${w}</b>`).join('')}${cells}</div>
+ <h2>${sm}月${sd}日（${'日月火水木金土'[new Date(sel+'T00:00').getDay()]}）の勤務</h2>`+
+ (onDay(sel).map(s=>`<button class="row" data-shift="${esc(s.id)}" style="--c:${who(s.oshiId)?.color}"><i></i>${av(who(s.oshiId))}<div class="${s.status==='取消'?'off':''}" style="text-align:left">${esc(who(s.oshiId)?.name)}　${time(s)}${s.attended?' 💗':''}<small>${esc(who(s.oshiId)?.shop)}${s.note?' ／ '+esc(s.note):''}</small></div>${s.status==='予定'?'':s.status}</button>`).join('')||'<small>予定はありません。</small>')+
+ `<div class="acts"><button class="pri" data-shift="">この日に予定を追加</button></div>
+ <h2>${m+1}月のまとめ</h2><div class="sum"><div><small>勤務予定</small><b>${counts.reduce((a,c)=>a+c[1],0)}回</b></div><div><small>行った</small><b>💗${counts.reduce((a,c)=>a+c[2],0)}回</b></div></div>`+
+ counts.map(([o,c,a])=>`<div class="row" style="--c:${o.color}"><i></i>${av(o)}<div>${esc(o.name)}<small>行った${a}回</small></div>${c}回</div>`).join('');
+}
+
+function sheet(html,onSave){
+ dlg.innerHTML=`<form>${html}<p id="err" role="alert"></p><div class="acts"><button type="button" data-close>閉じる</button><button class="pri">保存する</button></div></form>`;
+ dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();
+  try{const msg=await onSave(Object.fromEntries(new FormData(e.target)));if(msg){$('#err').textContent=msg;return}dlg.close();await load()}
+  catch(x){$('#err').textContent='保存できませんでした。端末の空き容量やブラウザ設定を確認してください。'}};
+ dlg.showModal();
+}
+// 2回タップで実行（誤操作防止）
+function danger(label,run){
+ const b=document.createElement('button');b.type='button';b.className='bad';b.textContent=label;
+ b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='もう一度タップで'+label;return}
+  try{await run();dlg.close();await load()}catch(x){$('#err').textContent='処理できませんでした。'}};
+ return b;
+}
+function extras(...btns){const d=document.createElement('div');d.className='acts';d.append(...btns);$('#err').before(d)}
+
+function editOshi(id){
+ const o=who(id)||{name:'',shop:'',color:'#e0528a'};
+ sheet(`<h2>${id?'推しの編集':'推しの登録'}</h2><label>名前<input name="name" required value="${esc(o.name)}"></label><label>所属店舗<input name="shop" required value="${esc(o.shop)}"></label><label>表示カラー<input type="color" name="color" value="${o.color}"></label>${av(o)}<label>写真（任意）<input type="file" name="photo" accept="image/*"></label>${o.photo?'<label class="in"><input type="checkbox" name="nophoto">写真を消す</label>':''}`,
+ async f=>{const name=f.name.trim(),shop=f.shop.trim();
+  if(!name||!shop)return'名前と所属店舗を入力してください。';
+  if(oshi.some(x=>x.id!==id&&x.name===name&&x.shop===shop))return'同じ推しが登録済みです。';
+  let photo=f.nophoto?'':o.photo||'';
+  if(f.photo?.size){try{photo=await shrink(f.photo)}catch(x){return'この写真は読み込めませんでした。別の画像を選んでください。'}}
+  await Store.write([['oshi','put',{id:id||Date.now().toString(36),name,shop,color:f.color,photo}]])});
+ if(id){const n=shifts.filter(s=>s.oshiId===id).length;
+  extras(danger(`削除（予定${n}件も消えます）`,()=>Store.write([['oshi','delete',id],...shifts.filter(s=>s.oshiId===id).map(s=>['shift','delete',s.id])])))}
+}
+function editShift(id){
+ if(!oshi.length){tab='oshi';render();editOshi('');return}
+ const free=oshi.find(o=>!shifts.some(x=>x.id===o.id+'|'+sel))||oshi[0];
+ const s=shifts.find(x=>x.id===id)||{oshiId:free.id,date:sel,start:'',end:'',slot:[],status:'予定'};
+ const [,mm,dd]=s.date.split('-').map(Number);
+ sheet(`<h2>${mm}月${dd}日の予定を${id?'編集':'追加'}</h2>
+ <div class="pick">${oshi.map(o=>`<label><input type="radio" name="oshiId" value="${o.id}" ${o.id===s.oshiId?'checked':''}>${esc(o.name)}</label>`).join('')}</div>
+ <div class="pick">${['昼','夜'].map(v=>`<label><input type="checkbox" name="slot" value="${v}" ${(s.slot||[]).includes(v)?'checked':''}>${v}</label>`).join('')}</div>
+ <div class="two"><label>開始（任意）<input type="time" name="start" value="${s.start}"></label><label>終了（任意）<input type="time" name="end" value="${s.end}"></label></div>
+<label class="in"><input type="checkbox" name="attended" ${s.attended?'checked':''}>💗 行った</label>
+  <label>ひとこと（任意）<input name="note" value="${esc(s.note||'')}"></label>
+  ${id?`<label>勤務日<input type="date" name="date" required value="${s.date}"></label>`:''}`,
+ async f=>{
+  f.date=f.date||s.date;f.attended=!!dlg.querySelector('[name=attended]:checked');f.note=(f.note||'').trim();f.slot=[...dlg.querySelectorAll('[name=slot]:checked')].map(x=>x.value);
+  const key=f.oshiId+'|'+f.date;
+  if(key!==id&&shifts.some(x=>x.id===key))return'この推しの同じ日の予定があります。その予定を開いて編集してください。';
+  const changed=id&&(key!==id||f.start!==s.start||f.end!==s.end||String(f.slot)!==String(s.slot||[]));
+  const ops=[['shift','put',{...s,...f,status:changed&&s.status==='予定'?'変更':s.status,id:key}]];
+  if(id&&id!==key)ops.push(['shift','delete',id]);
+  await Store.write(ops);
+  sel=f.date;month=new Date(+f.date.slice(0,4),+f.date.slice(5,7)-1,1);
+ });
+ if(id)extras(
+  s.status==='取消'?danger('取消を戻す',()=>Store.write([['shift','put',{...s,status:'予定'}]])):danger('取消にする',()=>Store.write([['shift','put',{...s,status:'取消'}]])),
+  danger('削除',()=>Store.write([['shift','delete',id]])));
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!Store.db)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;render()}
+ else if('close'in d)dlg.close();
+ else if(d.move){const t=new Date();month=+d.move?new Date(month.getFullYear(),month.getMonth()+ +d.move,1):new Date(t.getFullYear(),t.getMonth(),1);sel=ymd(+d.move?month:t);render()}
+ else if(d.day){sel=d.day;month=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);render();if(!shifts.some(s=>s.date===sel))editShift('')}
+ else if('shift'in d)editShift(d.shift);
+ else if('oshi'in d)editOshi(d.oshi);
+ else if('flt'in d){hide.has(d.flt)?hide.delete(d.flt):hide.add(d.flt);try{localStorage.setItem('oshi-hide',JSON.stringify([...hide]))}catch(x){}render()}
+ else if('export'in d){const j=JSON.stringify({app:'oshi-shift',version:2,exported:new Date().toISOString(),oshi,shift:shifts});
+     const filename='oshi-shift-backup-'+ymd(new Date()).replace(/-/g,'')+'.json';
+   const done=t=>{bkmsg=t;render()};
+   if(dl)dl.save({filename,data:j}).then(()=>done('書き出しました。')).catch(()=>done('書き出しは完了しませんでした。'));
+   else if(inClaude)done('この画面では書き出せません。少し待ってからもう一度試してください。');
+   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done('書き出しました。ダウンロードフォルダを確認してください。')}}
+  else if('cancel'in d){pend=null;bkmsg='';render()}
+  else if('apply'in d&&pend){const{O,S}=pend;pend=null;
+   Store.write([...O.map(v=>['oshi','put',v]),...S.map(v=>['shift','put',v])]).then(()=>{bkmsg=`読み込みました（推し${O.length}人・予定${S.length}件）。`;return load()}).catch(()=>{bkmsg='保存できませんでした。';render()})}
+else if('import'in d)$('#rf').click();
+});
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='rf'||!e.target.files[0])return;
+ try{const j=JSON.parse(await e.target.files[0].text());
+  const okc=c=>/^#[0-9a-f]{6}$/i.test(c),str=v=>typeof v==='string'&&v;
+  if(j.app!=='oshi-shift'||!Array.isArray(j.oshi)||!Array.isArray(j.shift))throw 0;
+  const O=j.oshi.map(o=>{if(!str(o.id)||!str(o.name)||!str(o.shop))throw 0;return{id:o.id,name:o.name,shop:o.shop,color:okc(o.color)?o.color:'#e0528a',photo:/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(o.photo)?o.photo:''}});
+  const S=j.shift.map(s=>{if(!str(s.id)||!str(s.oshiId)||!/^\d{4}-\d\d-\d\d$/.test(s.date))throw 0;
+   return{id:s.id,oshiId:s.oshiId,date:s.date,start:String(s.start||''),end:String(s.end||''),slot:(Array.isArray(s.slot)?s.slot:[]).filter(v=>v==='昼'||v==='夜'),
+   status:['予定','変更','取消','確認待ち'].includes(s.status)?s.status:'予定',memo:String(s.memo||''),attended:!!s.attended,note:String(s.note||'')}});
+  pend={O,S};bkmsg=`推し${O.length}人・予定${S.length}件を読み込みます。同じ推し・同じ日のデータは上書きされます。`;render();
+}catch(x){bkmsg='読み込めませんでした。このアプリで書き出したバックアップファイルを選んでください。';render()}
+ e.target.value='';
+});
+Store.open().then(load).then(()=>navigator.storage?.persist?.()).catch(()=>{app.textContent='端末内の保存領域を開けません。プライベートブラウズを解除して、開き直してください。'});
+</script>
+<script>
+let found=[],source='';
+const msg=t=>$('#msg').textContent=t;
+// 告知本文をルールで読み取る。曖昧な値は空欄にする
+function parse(text,base,today){
+ const t=text.normalize('NFKC'),out=[];
+ const re=/(1[0-2]|0?[1-9])月(?=\s*(?:前半|後半|分|の|会|お|出勤|シフト|予定|スケジュール))|(?:(1[0-2]|0?[1-9])(?:\/|月(?=\d{1,2}日)))?(\d{1,2})(?:日|\/?(?=\s*[、,]?\s*\([月火水木金土日]\))|月(?=\s*\d{1,3}:))(?:\s*[、,]?\s*\(([月火水木金土日])[^)]*\))?|(?<![\d:])(1[0-2]|0?[1-9])\/(\d{1,2})(?!\d)/g;
+ const hits=[...t.matchAll(re)];let month=base?+base.slice(5):0;
+ const clock=v=>{const m=/^(\d{1,2})(?::([0-5]\d))?$/.exec(v||'');return m&&+m[1]<30?String(m[1]%24).padStart(2,'0')+':'+(m[2]||'00'):''};
+ hits.forEach((h,i)=>{
+  if(h[1]){month=+h[1];return}
+  const mo=+(h[2]||h[5]||month),day=+(h[3]||h[6]);if(h[2]||h[5])month=mo;
+  const seg=t.slice(h.index+h[0].length,hits[i+1]?.index??t.length).split('\n')[0];
+  const warn=[];let date='';
+  if(mo){const y0=today.getFullYear();
+   const y=base?+base.slice(0,4):[y0-1,y0,y0+1].sort((a,b)=>Math.abs(new Date(a,mo-1,day)-today)-Math.abs(new Date(b,mo-1,day)-today))[0];
+   const d=new Date(y,mo-1,day);if(d.getMonth()===mo-1)date=ymd(d);else warn.push('存在しない日付です。')}
+  const m=/(\d[\d:]*)?\s*[-‐–—―−~〜]\s*(\d[\d:]*|LAST|ラスト)?/i.exec(seg);
+  const start=clock(m?.[1]),end=clock(m?.[2]);
+  const badStart=m?.[1]&&!start?m[1]:'',badEnd=/^\d/.test(m?.[2]||'')&&!end?m[2]:'';
+  let use=true;
+  if(h[4]&&date&&'日月火水木金土'[new Date(date+'T00:00').getDay()]!==h[4])use=false;
+  out.push({date,weekday:h[4]||'',start,end,slot:['昼','夜'].filter(v=>seg.includes(v)),cancel:/休み|欠勤|中止|取消|キャンセル/.test(seg),change:/変更/.test(t),raw:(h[0]+seg).trim(),warn,badStart,badEnd,use});
+ });
+ return out;
+}
+const late=t=>t&&t<'06:00'?'1'+t:'0'+t;
+function read(c){const v=n=>c.querySelector(`[name=${n}]`);
+ return{use:v('use').checked,oshiId:v('oshiId').value,date:v('date').value,start:v('start').value,end:v('end').value,off:v('off').checked,
+ slot:[...c.querySelectorAll('[name=slot]:checked')].map(x=>x.value),mode:v('mode').value}}
+function same(o,n){return n.off?o.status==='取消':o.status!=='取消'&&(!n.start||n.start===o.start)&&(!n.end||n.end===o.end)&&n.slot.every(v=>(o.slot||[]).includes(v))}
+function check(c){
+ const n=read(c),o=shifts.find(s=>s.id===n.oshiId+'|'+n.date),i=+c.dataset.i,w=found[i].weekday;
+ const f=found[i],real=n.date?'日月火水木金土'[new Date(n.date+'T00:00').getDay()]:'';
+ const wrong=!!(w&&real&&w!==real),badS=!!f.badStart&&!n.start,badE=!!f.badEnd&&!n.end;
+ const dup=!!n.date&&[...document.querySelectorAll('.card')].some(x=>{if(x===c)return false;const b=read(x);return b.date===n.date&&b.oshiId===n.oshiId});
+ const errors=[!n.oshiId&&'推しを選んでください。',!n.date&&(f.warn[0]||'勤務日が未確定です。'),wrong&&`曜日が合いません（告知は${w}、日付は${real}）。`,badS&&`開始時刻「${f.badStart}」が読めません。`,badE&&`終了時刻「${f.badEnd}」が読めません。`].filter(Boolean);
+ for(const [k,bad] of [['oshiId',!n.oshiId],['date',!n.date||wrong],['start',badS],['end',badE]])c.querySelector(`[name=${k}]`).classList.toggle('ng',bad);
+ c.classList.toggle('ng',errors.length>0);
+ c.querySelector('.note').textContent=[...errors,dup&&'本文内に同じ日が複数あります。',o&&(same(o,n)?'登録済みの内容と同じです（重複登録しません）。':`登録済み：${time(o)}（${o.status}）`)].filter(Boolean).join(' ');
+ c.querySelector('.modew').hidden=!o||same(o,n)||n.off;
+}
+function show(){
+ $('#res').innerHTML=found.map((f,i)=>`<div class="card" data-i="${i}">
+ <label class="in"><input type="checkbox" name="use" ${f.use?'checked':''}>この予定を保存する</label>
+ <small>元の文：${esc(f.raw)}</small>
+ <label>推し<select name="oshiId"><option value="">未確定</option>${oshi.map(o=>`<option value="${o.id}" ${o.id===f.oshiId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+ <label>勤務日<input type="date" name="date" value="${esc(f.date)}"></label>
+ <div class="pick">${['昼','夜'].map(v=>`<label><input type="checkbox" name="slot" value="${v}" ${f.slot?.includes(v)?'checked':''}>${v}</label>`).join('')}</div>
+ <div class="two"><label>開始<input type="time" name="start" value="${esc(f.start)}"></label><label>終了<input type="time" name="end" value="${esc(f.end)}"></label></div>
+ <label class="in"><input type="checkbox" name="off" ${f.cancel?'checked':''}>お休み・取消</label>
+ <label class="modew">登録済みの予定を<select name="mode"><option value="merge">まとめる（前半・後半）</option><option value="over" ${f.change?'selected':''}>上書きする（時間変更）</option></select></label>
+ <p class="note" style="color:var(--bad)"></p></div>`).join('')+(found.length?'<div class="acts"><button class="pri" id="save">確認した予定を保存</button></div>':'');
+ document.querySelectorAll('.card').forEach(c=>{c.onchange=e=>{if(e.target.name==='date'){const d=e.target.value,w=found[+c.dataset.i].weekday;c.querySelector('[name=use]').checked=!!d&&(!w||'日月火水木金土'[new Date(d+'T00:00').getDay()]===w)}document.querySelectorAll('.card').forEach(check)};check(c)});
+ if(found.length)$('#save').onclick=save;
+}
+$('#run').onclick=()=>{
+ const text=$('#txt').value.trim(),pick=$('[name=iwho]:checked')?.value||(oshi.length===1?oshi[0].id:'');
+ if(!oshi.length)return msg('先に「推し」タブで推しを登録してください。');
+ if(!text)return msg('本文を貼り付けてください。');
+ found=parse(text,$('#base').value,new Date()).map(f=>({...f,oshiId:pick}));source=text;show();
+ msg(found.length?'内容を確認してから保存してください。まだ保存されていません。':'日付が見つかりませんでした。「5日」「1/5」「5（火）」のような書き方を読み取ります。');
+};
+async function save(){
+ const list=[...document.querySelectorAll('.card')].map(read).filter(n=>n.use);
+ if(list.some(n=>!n.oshiId||!n.date))return msg('推しか勤務日が未確定の予定があります。入力するか、保存のチェックを外してください。');
+ const next=new Map();
+ for(const n of list){
+  const id=n.oshiId+'|'+n.date,o=next.get(id)||shifts.find(s=>s.id===id);
+  if(o&&same(o,n))continue;
+  let r={id,oshiId:n.oshiId,date:n.date,start:n.start,end:n.end,slot:n.slot,status:n.off?'取消':'予定',memo:source};if(o){r.attended=o.attended;r.note=o.note}
+  if(o&&n.off)r={...o,status:'取消'};
+  else if(o&&o.status!=='取消'){
+   if(n.mode==='merge'){
+    r.start=[o.start,n.start].filter(Boolean).sort((a,b)=>late(a).localeCompare(late(b)))[0]||'';
+    r.end=[o.end,n.end].filter(Boolean).sort((a,b)=>late(a).localeCompare(late(b))).pop()||'';
+    r.slot=['昼','夜'].filter(v=>n.slot.includes(v)||o.slot?.includes(v));r.status=o.status;
+   }else{r.start=n.start||o.start;r.end=n.end||o.end;r.slot=n.slot.length?n.slot:o.slot;r.status='変更'}
+  }
+  next.set(id,r);
+ }
+ try{await Store.write([...next.values()].map(v=>['shift','put',v]))}catch(e){return msg('保存できませんでした。')}
+ const d=list[0]?.date;if(d){sel=d;month=new Date(+d.slice(0,4),+d.slice(5,7)-1,1)}
+ found=[];show();msg('');$('#txt').value='';tab='cal';await load();
+}
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
